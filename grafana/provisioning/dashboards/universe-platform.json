@@ -1,0 +1,977 @@
+{
+    "uid": "universe-platform-v2",
+    "title": "Universe Platform - Complete Monitoring",
+    "tags": [
+        "production",
+        "events",
+        "platform"
+    ],
+    "timezone": "browser",
+    "refresh": "10s",
+    "time": {
+        "from": "now-1h",
+        "to": "now"
+    },
+    "panels": [
+        {
+            "id": 1,
+            "title": "📊 Events Received (Total Runtime)",
+            "type": "stat",
+            "gridPos": {
+                "x": 0,
+                "y": 0,
+                "w": 4,
+                "h": 4
+            },
+            "targets": [
+                {
+                    "expr": "sum(events_received_total)",
+                    "refId": "A"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "decimals": 0,
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "value": 0,
+                                "color": "blue"
+                            },
+                            {
+                                "value": 1000000,
+                                "color": "green"
+                            },
+                            {
+                                "value": 10000000,
+                                "color": "yellow"
+                            }
+                        ]
+                    }
+                }
+            },
+            "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "textMode": "value_and_name"
+            }
+        },
+        {
+            "id": 2,
+            "title": "✅ Events Written to DB (Total Runtime)",
+            "type": "stat",
+            "gridPos": {
+                "x": 4,
+                "y": 0,
+                "w": 4,
+                "h": 4
+            },
+            "targets": [
+                {
+                    "expr": "sum(events_processed_total)",
+                    "refId": "A"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "decimals": 0,
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "value": 0,
+                                "color": "blue"
+                            },
+                            {
+                                "value": 1000000,
+                                "color": "green"
+                            },
+                            {
+                                "value": 10000000,
+                                "color": "yellow"
+                            }
+                        ]
+                    }
+                }
+            },
+            "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "textMode": "value_and_name"
+            }
+        },
+        {
+            "id": 3,
+            "title": "⚡ Current Throughput (events/sec)",
+            "type": "stat",
+            "gridPos": {
+                "x": 8,
+                "y": 0,
+                "w": 4,
+                "h": 4
+            },
+            "targets": [
+                {
+                    "expr": "sum(rate(events_processed_total[1m]))",
+                    "legendFormat": "Processed/s",
+                    "refId": "A"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "value": 0,
+                                "color": "red"
+                            },
+                            {
+                                "value": 1000,
+                                "color": "orange"
+                            },
+                            {
+                                "value": 5000,
+                                "color": "green"
+                            }
+                        ]
+                    }
+                }
+            },
+            "options": {
+                "colorMode": "value",
+                "graphMode": "area"
+            }
+        },
+        {
+            "id": 4,
+            "title": "📦 NATS Queue Backlog",
+            "type": "stat",
+            "gridPos": {
+                "x": 12,
+                "y": 0,
+                "w": 4,
+                "h": 4
+            },
+            "targets": [
+                {
+                    "expr": "jetstream_consumer_pending{service=\"ingestion-service\"}",
+                    "refId": "A"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "value": 0,
+                                "color": "green"
+                            },
+                            {
+                                "value": 10000,
+                                "color": "yellow"
+                            },
+                            {
+                                "value": 50000,
+                                "color": "red"
+                            }
+                        ]
+                    }
+                }
+            },
+            "options": {
+                "colorMode": "value",
+                "graphMode": "area"
+            }
+        },
+        {
+            "id": 5,
+            "title": "⏳ Unacked Messages",
+            "type": "stat",
+            "gridPos": {
+                "x": 16,
+                "y": 0,
+                "w": 4,
+                "h": 4
+            },
+            "targets": [
+                {
+                    "expr": "jetstream_consumer_ack_pending{service=\"ingestion-service\"}",
+                    "refId": "A"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "value": 0,
+                                "color": "green"
+                            },
+                            {
+                                "value": 5000,
+                                "color": "yellow"
+                            },
+                            {
+                                "value": 20000,
+                                "color": "red"
+                            }
+                        ]
+                    }
+                }
+            },
+            "options": {
+                "colorMode": "value",
+                "graphMode": "area"
+            }
+        },
+        {
+            "id": 6,
+            "title": "💯 Success Rate",
+            "type": "gauge",
+            "gridPos": {
+                "x": 20,
+                "y": 0,
+                "w": 4,
+                "h": 4
+            },
+            "targets": [
+                {
+                    "expr": "sum(rate(events_processed_total[5m])) / (sum(rate(events_received_total[5m])) + 0.001) * 100",
+                    "refId": "A"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "min": 0,
+                    "max": 100,
+                    "thresholds": {
+                        "steps": [
+                            {
+                                "value": 0,
+                                "color": "red"
+                            },
+                            {
+                                "value": 90,
+                                "color": "yellow"
+                            },
+                            {
+                                "value": 98,
+                                "color": "green"
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            "id": 7,
+            "title": "📈 Complete Pipeline Throughput (events/sec)",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 0,
+                "y": 4,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "sum(rate(events_received_total{service=\"ingestion-service\"}[1m]))",
+                    "legendFormat": "Received",
+                    "refId": "A"
+                },
+                {
+                    "expr": "sum(rate(events_published_total{service=\"ingestion-service\"}[1m]))",
+                    "legendFormat": "Published to NATS",
+                    "refId": "B"
+                },
+                {
+                    "expr": "sum(rate(events_processed_total{service=\"worker-service\"}[1m]))",
+                    "legendFormat": "Written to DB",
+                    "refId": "C"
+                },
+                {
+                    "expr": "sum(rate(events_duplicate_total{service=\"worker-service\"}[1m]))",
+                    "legendFormat": "Duplicates",
+                    "refId": "D"
+                },
+                {
+                    "expr": "sum(rate(events_failed_total{service=\"worker-service\"}[1m]))",
+                    "legendFormat": "Failed",
+                    "refId": "E"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth",
+                        "fillOpacity": 10
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "calcs": [
+                        "lastNotNull",
+                        "mean"
+                    ]
+                }
+            }
+        },
+        {
+            "id": 8,
+            "title": "📊 NATS Queue Metrics",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 12,
+                "y": 4,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "jetstream_consumer_pending{service=\"ingestion-service\"}",
+                    "legendFormat": "Pending Messages",
+                    "refId": "A"
+                },
+                {
+                    "expr": "jetstream_consumer_ack_pending{service=\"ingestion-service\"}",
+                    "legendFormat": "Unacked Messages",
+                    "refId": "B"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth",
+                        "fillOpacity": 10
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "calcs": [
+                        "lastNotNull",
+                        "max"
+                    ]
+                }
+            }
+        },
+        {
+            "id": 9,
+            "title": "⚡ Worker Throughput by Worker",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 0,
+                "y": 12,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "rate(events_processed_total{service=\"worker-service\"}[1m])",
+                    "legendFormat": "{{worker_id}}",
+                    "refId": "A"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth"
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "right",
+                    "calcs": [
+                        "lastNotNull",
+                        "mean"
+                    ]
+                }
+            }
+        },
+        {
+            "id": 10,
+            "title": "🔄 Retry & DLQ Rate",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 12,
+                "y": 12,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "sum(rate(events_retry_total{service=\"worker-service\"}[1m]))",
+                    "legendFormat": "Retries/s",
+                    "refId": "A"
+                },
+                {
+                    "expr": "sum(rate(events_dlq_total{service=\"worker-service\"}[1m]))",
+                    "legendFormat": "DLQ/s",
+                    "refId": "B"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth",
+                        "fillOpacity": 15
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "calcs": [
+                        "lastNotNull",
+                        "sum"
+                    ]
+                }
+            }
+        },
+        {
+            "id": 11,
+            "title": "⏱️ Batch Processing Duration (p50, p95, p99)",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 0,
+                "y": 20,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "histogram_quantile(0.50, sum(rate(worker_batch_processing_duration_seconds_bucket[5m])) by (le))",
+                    "legendFormat": "p50",
+                    "refId": "A"
+                },
+                {
+                    "expr": "histogram_quantile(0.95, sum(rate(worker_batch_processing_duration_seconds_bucket[5m])) by (le))",
+                    "legendFormat": "p95",
+                    "refId": "B"
+                },
+                {
+                    "expr": "histogram_quantile(0.99, sum(rate(worker_batch_processing_duration_seconds_bucket[5m])) by (le))",
+                    "legendFormat": "p99",
+                    "refId": "C"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "s",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth"
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom"
+                }
+            }
+        },
+        {
+            "id": 12,
+            "title": "🌐 HTTP Request Latency (p50, p95, p99)",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 12,
+                "y": 20,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket{service=\"ingestion-service\"}[5m])) by (le, route))",
+                    "legendFormat": "p50 - {{route}}",
+                    "refId": "A"
+                },
+                {
+                    "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{service=\"ingestion-service\"}[5m])) by (le, route))",
+                    "legendFormat": "p95 - {{route}}",
+                    "refId": "B"
+                },
+                {
+                    "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{service=\"ingestion-service\"}[5m])) by (le, route))",
+                    "legendFormat": "p99 - {{route}}",
+                    "refId": "C"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "s",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth"
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom"
+                }
+            }
+        },
+        {
+            "id": 13,
+            "title": "💾 Database Query Latency by Operation",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 0,
+                "y": 28,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "histogram_quantile(0.95, sum(rate(db_query_duration_seconds_bucket[5m])) by (le, operation))",
+                    "legendFormat": "p95 - {{operation}}",
+                    "refId": "A"
+                },
+                {
+                    "expr": "histogram_quantile(0.99, sum(rate(db_query_duration_seconds_bucket[5m])) by (le, operation))",
+                    "legendFormat": "p99 - {{operation}}",
+                    "refId": "B"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "s",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth"
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "calcs": [
+                        "lastNotNull"
+                    ]
+                }
+            }
+        },
+        {
+            "id": 14,
+            "title": "🔌 Database Connection Pool",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 12,
+                "y": 28,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "sum(db_connection_pool_active) by (worker_id)",
+                    "legendFormat": "Active - {{worker_id}}",
+                    "refId": "A"
+                },
+                {
+                    "expr": "sum(db_connection_pool_idle) by (worker_id)",
+                    "legendFormat": "Idle - {{worker_id}}",
+                    "refId": "B"
+                },
+                {
+                    "expr": "sum(db_connection_pool_pending) by (worker_id)",
+                    "legendFormat": "Pending - {{worker_id}}",
+                    "refId": "C"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth",
+                        "fillOpacity": 10
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "right",
+                    "calcs": [
+                        "lastNotNull",
+                        "max"
+                    ]
+                }
+            }
+        },
+        {
+            "id": 15,
+            "title": "📊 Actual Batch Size Distribution",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 0,
+                "y": 36,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "histogram_quantile(0.50, sum(rate(worker_actual_batch_size_bucket[5m])) by (le))",
+                    "legendFormat": "p50",
+                    "refId": "A"
+                },
+                {
+                    "expr": "histogram_quantile(0.95, sum(rate(worker_actual_batch_size_bucket[5m])) by (le))",
+                    "legendFormat": "p95",
+                    "refId": "B"
+                },
+                {
+                    "expr": "histogram_quantile(0.99, sum(rate(worker_actual_batch_size_bucket[5m])) by (le))",
+                    "legendFormat": "p99",
+                    "refId": "C"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth"
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom"
+                }
+            }
+        },
+        {
+            "id": 16,
+            "title": "⚡ NATS Fetch Duration",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 12,
+                "y": 36,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "histogram_quantile(0.95, sum(rate(worker_fetch_duration_seconds_bucket[5m])) by (le))",
+                    "legendFormat": "p95",
+                    "refId": "A"
+                },
+                {
+                    "expr": "histogram_quantile(0.99, sum(rate(worker_fetch_duration_seconds_bucket[5m])) by (le))",
+                    "legendFormat": "p99",
+                    "refId": "B"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "s",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth"
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom"
+                }
+            }
+        },
+        {
+            "id": 17,
+            "title": "🔄 Event Loop Lag (Mean)",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 0,
+                "y": 44,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "nodejs_eventloop_lag_seconds{service=\"worker-service\"}",
+                    "legendFormat": "Worker - {{worker_id}}",
+                    "refId": "A"
+                },
+                {
+                    "expr": "nodejs_eventloop_lag_seconds{service=\"ingestion-service\"}",
+                    "legendFormat": "Ingestion",
+                    "refId": "B"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "s",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth"
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "right",
+                    "calcs": [
+                        "lastNotNull",
+                        "max"
+                    ]
+                }
+            }
+        },
+        {
+            "id": 18,
+            "title": "🔄 Event Loop Lag (p99)",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 12,
+                "y": 44,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "nodejs_eventloop_lag_p99_seconds{service=\"worker-service\"}",
+                    "legendFormat": "Worker - {{worker_id}}",
+                    "refId": "A"
+                },
+                {
+                    "expr": "nodejs_eventloop_lag_p99_seconds{service=\"ingestion-service\"}",
+                    "legendFormat": "Ingestion",
+                    "refId": "B"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "s",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth"
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "right",
+                    "calcs": [
+                        "lastNotNull",
+                        "max"
+                    ]
+                }
+            }
+        },
+        {
+            "id": 19,
+            "title": "💻 CPU Usage",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 0,
+                "y": 52,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "rate(worker_process_cpu_user_seconds_total{service=\"worker-service\"}[1m])",
+                    "legendFormat": "Worker - {{worker_id}}",
+                    "refId": "A"
+                },
+                {
+                    "expr": "rate(ingestion_process_cpu_user_seconds_total{service=\"ingestion-service\"}[1m])",
+                    "legendFormat": "Ingestion",
+                    "refId": "B"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percentunit",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth",
+                        "fillOpacity": 10
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "right",
+                    "calcs": [
+                        "lastNotNull",
+                        "mean"
+                    ]
+                }
+            }
+        },
+        {
+            "id": 20,
+            "title": "💾 Memory Usage (Heap)",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 12,
+                "y": 52,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "worker_nodejs_heap_size_used_bytes{service=\"worker-service\"} / 1024 / 1024",
+                    "legendFormat": "Worker - {{worker_id}}",
+                    "refId": "A"
+                },
+                {
+                    "expr": "ingestion_nodejs_heap_size_used_bytes{service=\"ingestion-service\"} / 1024 / 1024",
+                    "legendFormat": "Ingestion",
+                    "refId": "B"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "decmbytes",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth",
+                        "fillOpacity": 10
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "right",
+                    "calcs": [
+                        "lastNotNull",
+                        "max"
+                    ]
+                }
+            }
+        },
+        {
+            "id": 21,
+            "title": "📊 Events by Source (Received)",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 0,
+                "y": 60,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "sum(rate(events_received_total[1m])) by (source)",
+                    "legendFormat": "{{source}}",
+                    "refId": "A"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth",
+                        "fillOpacity": 10
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "right",
+                    "calcs": [
+                        "lastNotNull",
+                        "mean",
+                        "sum"
+                    ]
+                }
+            }
+        },
+        {
+            "id": 22,
+            "title": "📊 Events by Source (Processed)",
+            "type": "timeseries",
+            "gridPos": {
+                "x": 12,
+                "y": 60,
+                "w": 12,
+                "h": 8
+            },
+            "targets": [
+                {
+                    "expr": "sum(rate(events_processed_total[1m])) by (source)",
+                    "legendFormat": "{{source}}",
+                    "refId": "A"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "ops",
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineInterpolation": "smooth",
+                        "fillOpacity": 10
+                    }
+                }
+            },
+            "options": {
+                "legend": {
+                    "displayMode": "table",
+                    "placement": "right",
+                    "calcs": [
+                        "lastNotNull",
+                        "mean",
+                        "sum"
+                    ]
+                }
+            }
+        }
+    ]
+}
