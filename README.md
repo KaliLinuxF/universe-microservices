@@ -1,36 +1,66 @@
-# Event Processing Backend (Node.js · NATS · PostgreSQL)
+# Event Processing Platform (Microservices · NATS · PostgreSQL)
 
 ## Overview
 
-This project implements an event-driven backend system for ingesting, processing, storing, and analyzing high-throughput marketing events.
+This project implements a distributed event-driven platform for ingesting, processing, storing, and analyzing high-throughput marketing events.
 
-The system receives events via HTTP webhooks, forwards them asynchronously through NATS JetStream, persists them in PostgreSQL, and exposes analytical APIs for reporting and insights.
+The system is built as a microservices architecture with three core services communicating asynchronously via NATS JetStream. Events are received via HTTP webhooks, processed through a message broker, persisted in PostgreSQL, and exposed through dedicated analytical APIs.
 
-The solution is implemented as a modular monolith with clear asynchronous boundaries and is designed to demonstrate production-oriented engineering judgment rather than architectural overcomplexity.
+The solution demonstrates production-grade microservices design with proper service boundaries, independent deployability, and comprehensive observability.
 
 ## Architecture
 
+### Microservices Overview
+
+The platform consists of three independent microservices:
+
+**1. Ingestion Service** (Port 3001)
+- Handles incoming HTTP webhook requests
+- Validates and publishes events to NATS
+- Stateless and horizontally scalable
+- Exposes Prometheus metrics and health checks
+
+**2. Worker Service** (Background)
+- Consumes events from NATS JetStream
+- Performs batch processing and persistence to PostgreSQL
+- Runs multiple replicas for high throughput
+- Handles deduplication and error recovery
+
+**3. Analytics Service** (Port 3002)
+- Provides read-only analytical APIs
+- Implements complex aggregations and reporting
+- Independent database connection pool
+- Swagger UI documentation at `/api`
+
 ### High-level flow
 
-Publisher → HTTP Webhook → NATS JetStream → Event Consumer → PostgreSQL → Analytics API
+Publisher → **Ingestion Service** → NATS JetStream → **Worker Service** → PostgreSQL → **Analytics Service**
 
-### Key components
+### Service Communication
 
-**Webhook layer**
+**Message broker (NATS JetStream)**
 
-- Accepts incoming events via HTTP
-- Performs validation
-- Publishes events to NATS
+- Asynchronous inter-service communication
+- At-least-once delivery semantics
+- Handles bursts, retries, and backpressure
+- Durable consumer with shared message distribution
+- Decouples services for independent scaling
+
+**Shared Database**
+
+- PostgreSQL as the single source of truth
+- Workers write, Analytics service reads
+- Eventual consistency via message queue
+
+### Key Technical Features
+
+**Ingestion Service:**
+- HTTP request validation
+- Event publishing to NATS
+- HTTP metrics collection
 - No business logic or persistence
 
-**Message broker**
-
-- NATS JetStream used for reliable, asynchronous delivery
-- At-least-once semantics
-- Handles bursts, retries, and backpressure
-
-**Event consumer**
-
+**Worker Service:**
 - Pull-based JetStream consumer with configurable batch size
 - High-throughput batch processing with parallel execution
 - Database batch inserts for optimal performance
@@ -38,35 +68,43 @@ Publisher → HTTP Webhook → NATS JetStream → Event Consumer → PostgreSQL 
 - Idempotent persistence with duplicate detection
 - Configurable concurrency limit (default: 300 parallel operations)
 - Handles 2000-5000 msg/sec per instance
+- Dead Letter Queue (DLQ) for poison messages
 
-**Persistence**
-
-- PostgreSQL
-- Raw event storage in a unified events table
-- Unique constraint on eventId for deduplication
-
-**Analytics**
-
+**Analytics Service:**
 - Read-side analytics using SQL over JSONB
 - Aggregations, funnel analysis, geo breakdowns
+- Separate connection pool from workers
+- RESTful API with OpenAPI documentation
 
-**Observability**
+**Observability:**
+- Prometheus metrics per service
+- Service-specific health checks
+- Graceful shutdown with consumer drain
+- Centralized monitoring via Grafana
 
-- Prometheus metrics
-- Health checks
-- Graceful shutdown
+## Why Microservices
 
-## Why a Modular Monolith
+The solution is implemented as a microservices architecture to provide:
 
-The solution is intentionally implemented as a modular monolith:
+**Independent Scalability**
+- Scale ingestion, processing, and analytics independently
+- Add replicas based on specific bottlenecks
+- Workers can scale out without affecting API services
 
-- Reduces operational complexity
-- Faster to reason about and review
-- Clear separation of concerns via modules
-- Asynchronous boundaries already exist via NATS
+**Service Isolation**
+- Failure in one service doesn't crash others
+- Independent deployments and rollbacks
+- Technology flexibility per service
 
-NATS is used here as an internal async boundary, not as a microservices transport layer.
-The architecture can be split into separate services later if required without changing core contracts.
+**Clear Boundaries**
+- Each service has a single responsibility
+- API contracts via HTTP and NATS messages
+- Database schema changes isolated to worker service
+
+**Operational Benefits**
+- Deploy and update services independently
+- Monitor and debug per-service metrics
+- Team ownership of individual services
 
 ## Event Ingestion & Delivery Semantics
 
@@ -142,43 +180,79 @@ Analytics queries are implemented using raw SQL over JSONB for clarity and perfo
 
 ## API Documentation
 
-The external API is documented with Swagger/OpenAPI.
+Each service provides its own API documentation:
 
-**Access Swagger UI:**
+**Ingestion Service** - Access Swagger UI:
+
+```
+http://localhost:3001/api
+```
+
+Documents webhook endpoints for event ingestion.
+
+**Analytics Service** - Access Swagger UI:
 
 ```
 http://localhost:3002/api
 ```
 
+Documents all analytical and reporting endpoints:
+
+- Overall event statistics
+- Time series of events
+- Funnel analysis (top → bottom conversion)
+- Country-level breakdowns
+- Top campaigns and users
+- Revenue aggregation
+
 **What's documented:**
 
-- **Webhook endpoints** - Event ingestion API
-- **Analytics endpoints** - All reporting and analytics queries
-- **Health checks** - Liveness and readiness probes
+- **HTTP API contracts** - Request/response schemas for all endpoints
+- **Health checks** - Liveness and readiness probes per service
+- **Error responses** - Standard error formats
 
 **What's NOT documented:**
 
-Swagger intentionally documents only the HTTP API contract. Internal components are excluded:
+Swagger intentionally documents only the HTTP API contracts. Internal components are excluded:
 
-- NATS consumers and message processing
-- Internal services and event handlers
-- Prometheus metrics endpoint
-
-This follows the principle that Swagger describes HTTP contracts, not internal architecture or asynchronous processing.
+- NATS message schemas and consumers
+- Internal service-to-service communication
+- Database schemas and migrations
+- Prometheus metrics endpoints
 
 ## Scalability
 
-The system is horizontally scalable:
+The microservices architecture provides independent horizontal scalability:
 
-- Multiple application instances can run concurrently
-- All instances can share the same JetStream durable consumer
-- JetStream handles load distribution and message durability
+**Ingestion Service:**
+- Stateless HTTP service
+- Scale out to handle increased webhook traffic
+- Load balancer distributes requests across instances
 
-Scaling does not require architectural changes, only additional instances.
+**Worker Service:**
+- Multiple replicas share JetStream durable consumer
+- JetStream automatically distributes messages across replicas
+- Scale based on queue depth and processing lag
+- Each replica processes messages in parallel (up to 300 concurrent)
+
+**Analytics Service:**
+- Read-only service, easily cacheable
+- Scale out for high query throughput
+- Independent from write path
+
+**Scaling Strategy:**
+
+```bash
+# Scale worker replicas
+docker-compose up --scale worker-service=5
+
+# Each service scales independently
+# No code changes required
+```
 
 **Performance tuning:**
 
-The consumer can be tuned via environment variables:
+The worker service can be tuned via environment variables:
 
 - `NATS_BATCH_SIZE` (default: 5000) - Messages fetched per batch
 - `NATS_CONCURRENCY` (default: 300) - Parallel processing limit
@@ -186,49 +260,106 @@ The consumer can be tuned via environment variables:
 
 **Throughput benchmarks:**
 
-- Single instance: ~2,000-5,000 msg/sec
+- Single worker instance: ~2,000-5,000 msg/sec
 - With batch inserts: 20-50x faster than individual inserts
 - Handles 500K+ pending messages with proper configuration
+- Linear scaling with additional worker replicas
 
 ## Observability
 
-Prometheus metrics for:
+Each microservice exposes independent metrics and health endpoints:
 
+**Per-Service Metrics:**
+
+*Ingestion Service:*
+- HTTP request rates and latencies
+- NATS publish success/failure rates
+- Validation errors
+
+*Worker Service:*
 - Received, processed, failed, duplicate events
 - Consumer lag and in-flight messages
+- Batch processing times
+- Database connection pool usage
+- DLQ message counts
 
-Health endpoints for liveness/readiness
+*Analytics Service:*
+- Query execution times
+- Database connection pool usage
+- API endpoint performance
 
-Graceful shutdown with consumer drain
+**Centralized Monitoring:**
+
+- Prometheus scrapes metrics from all services
+- Grafana dashboards for service-level and system-level views
+- Pre-configured dashboards for the entire platform
+
+**Health Checks:**
+
+Each service implements:
+- `/health/liveness` - Service is running
+- `/health/readiness` - Service is ready to accept traffic
+
+**Graceful Shutdown:**
+
+All services implement graceful shutdown:
+- Ingestion service drains in-flight HTTP requests
+- Worker service acknowledges pending messages
+- Analytics service completes active queries
 
 ## Running the Project
 
-The full infrastructure can be started with a single command:
+The complete microservices platform can be started with a single command:
 
 ```bash
 docker-compose up
 ```
 
-This starts:
+This orchestrates and starts all services:
 
-- Ingestion Service (http://localhost:3001)
-- Worker Service (multiple replicas for processing)
-- Analytics Service (http://localhost:3002)
-- Swagger UI (http://localhost:3002/api)
-- NATS JetStream
-- PostgreSQL
-- Event publisher (for load testing)
-- Prometheus (http://localhost:9090)
-- Grafana (http://localhost:3003)
+**Core Microservices:**
+- **Ingestion Service** (http://localhost:3001) - Webhook endpoint
+- **Worker Service** (multiple replicas) - Event processing
+- **Analytics Service** (http://localhost:3002) - Analytics API
+- **Swagger UI** (http://localhost:3002/api) - API documentation
+
+**Infrastructure:**
+- NATS JetStream - Message broker
+- PostgreSQL - Data persistence
+- Event publisher - Load testing tool
+
+**Monitoring Stack:**
+- Prometheus (http://localhost:9090) - Metrics collection
+- Grafana (http://localhost:3003) - Dashboards and visualization
+
+### Service Endpoints
+
+| Service | Port | Purpose |
+|---------|------|---------|
+| Ingestion API | 3001 | POST /webhook/event |
+| Analytics API | 3002 | GET /analytics/* |
+| Swagger UI | 3002 | /api |
+| Prometheus | 9090 | Metrics |
+| Grafana | 3003 | Dashboards |
 
 **Environment variables:**
 
+Each service can be configured independently:
+
+**Worker Service:**
 - `NATS_BATCH_SIZE` - Batch size for consumer (default: 5000)
 - `NATS_CONCURRENCY` - Parallel processing limit (default: 300)
+- `DB_POOL_MAX` - Maximum database connections (default: 75)
+- `DB_POOL_MIN` - Minimum database connections (default: 10)
+
+**Analytics Service:**
+- `DB_POOL_MAX` - Maximum database connections (default: 50)
+- `DB_POOL_MIN` - Minimum database connections (default: 10)
+
+**All Services:**
 - `DATABASE_HOST` - PostgreSQL host
 - `NATS_URL` - NATS connection URL
-- `DB_POOL_MAX` - Maximum database connections (default: 75 for workers, 50 for analytics)
-- `DB_POOL_MIN` - Minimum database connections (default: 10)
+- `PORT` - HTTP port (service-specific defaults)
 
 ### Monitoring
 
@@ -251,11 +382,24 @@ In a production setup, retries and backoff would be expected on the producer sid
 
 ## Summary
 
-This project focuses on:
+This project demonstrates a production-grade microservices platform focused on:
 
-- Reliability over complexity
-- Clear async boundaries
-- Practical trade-offs
-- Production-oriented design
+**Architectural Principles:**
+- Clear service boundaries and single responsibilities
+- Asynchronous communication via message broker
+- Independent scalability and deployability
+- Fault isolation between services
 
-The goal is to demonstrate sound engineering judgment rather than maximal architecture.
+**Technical Excellence:**
+- Reliability through message acknowledgements and retries
+- High throughput via batch processing
+- Idempotent operations and duplicate detection
+- Comprehensive observability per service
+
+**Operational Benefits:**
+- Docker Compose orchestration for local development
+- Service-level monitoring and health checks
+- Horizontal scaling without code changes
+- Production-oriented design patterns
+
+The goal is to demonstrate sound microservices engineering practices with practical trade-offs between complexity and maintainability.
